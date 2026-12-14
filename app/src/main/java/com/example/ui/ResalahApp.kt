@@ -1,5 +1,10 @@
 package com.example.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -41,7 +46,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
+import com.example.util.ResalahNotificationManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -126,6 +133,19 @@ private fun AuthenticatedShell(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    LaunchedEffect(Unit) {
+        ResalahNotificationManager.createChannel(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     val viewModel: MainViewModel = viewModel(
         key = currentUserId,
         factory = viewModelFactory {
@@ -175,6 +195,36 @@ private fun AuthenticatedShell(
     val allChats = (chatsState as? UiState.Success)?.data ?: emptyList()
     val selectedChat = remember(allChats, selectedChatId) {
         allChats.firstOrNull { it.id == selectedChatId }
+    }
+
+    val lastMsgMap = remember { mutableMapOf<String, com.google.firebase.Timestamp?>() }
+    var isInitialChatLoad by remember { mutableStateOf(true) }
+
+    LaunchedEffect(allChats) {
+        if (isInitialChatLoad) {
+            allChats.forEach { chat ->
+                lastMsgMap[chat.id] = chat.lastMessageAt ?: chat.updatedAt
+            }
+            isInitialChatLoad = false
+        } else {
+            allChats.forEach { chat ->
+                val prevTime = lastMsgMap[chat.id]
+                val currTime = chat.lastMessageAt ?: chat.updatedAt
+                if (currTime != null && (prevTime == null || currTime > prevTime)) {
+                    lastMsgMap[chat.id] = currTime
+                    if (chat.lastMessageSenderId != null && chat.lastMessageSenderId != currentUserId) {
+                        val senderProfile = allProfiles.firstOrNull { it.userId == chat.lastMessageSenderId }
+                        val senderName = if (chat.type == "group") {
+                            "${chat.title}: ${senderProfile?.displayName ?: "مستخدم"}"
+                        } else {
+                            senderProfile?.displayName ?: chat.title.ifBlank { "رسالة جديدة" }
+                        }
+                        val text = chat.lastMessageText ?: "رسالة جديدة"
+                        ResalahNotificationManager.showIncomingMessage(context, senderName, text, chat.id)
+                    }
+                }
+            }
+        }
     }
 
     val activeTheme = privateUser?.let { ThemeMode.fromWire(it.themeMode) } ?: localThemeMode
