@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -67,7 +68,6 @@ import com.example.data.model.ChatWallpaper
 import com.example.data.model.DirectoryProfile
 import com.example.data.model.PrivateUser
 import com.example.data.model.ThemeMode
-import com.example.data.model.YemenCarrier
 import com.example.ui.components.UserAvatar
 import com.example.ui.components.WallpaperBackground
 import com.example.util.MediaAndTimeUtils
@@ -94,6 +94,7 @@ fun SettingsScreen(
     onThemeChanged: (ThemeMode) -> Unit,
     onWallpaperChanged: (ChatWallpaper) -> Unit,
     onPrivacyChanged: (hideLastSeen: Boolean, hideReadReceipts: Boolean) -> Unit,
+    onOpenFeaturesHub: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -253,41 +254,15 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .testTag("profile_bio_input")
                         )
-                        val currentCarrier = YemenCarrier.detect(phone)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            OutlinedTextField(
-                                value = phone,
-                                onValueChange = { phone = it },
-                                label = { Text("رقم الهاتف اليمني (+967)") },
-                                placeholder = { Text("77xxxxxxx / 73xxxxxxx / 71xxxxxxx") },
-                                singleLine = true,
-                                trailingIcon = {
-                                    if (currentCarrier != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = Color(currentCarrier.colorHex).copy(alpha = 0.15f),
-                                            modifier = Modifier.padding(end = 8.dp)
-                                        ) {
-                                            Text(
-                                                text = currentCarrier.brandNameArabic,
-                                                color = Color(currentCarrier.colorHex),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("profile_phone_input")
-                            )
-                            Text(
-                                text = "الشبكات المعتمدة في اليمن: 77 (يمن موبايل)، 73 (يو)، 71 (سبأفون) 🇾🇪",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (currentCarrier != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        OutlinedTextField(
+                            value = phone,
+                            onValueChange = { phone = it },
+                            label = { Text("رقم الهاتف (خاص بك)") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_phone_input")
+                        )
 
                         Button(
                             onClick = {
@@ -474,6 +449,60 @@ fun SettingsScreen(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 500 Features Hub Card
+            item {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenFeaturesHub() }
+                        .testTag("open_500_features_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(46.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Star,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = "مركز الـ 500 ميزة المتقدمة",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = "استعرض وقم بإدارة 500 ميزة تتجاوز واتساب بكثير",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                )
                             }
                         }
                     }
